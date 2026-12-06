@@ -193,8 +193,7 @@ export default function ChatsScreen() {
                   onPress={() => router.push(`/chat/${item._id}`)}
                   onLongPress={() => {
                     if (isGroup) {
-                      // @ts-expect-error - group-info is a modal route
-                      router.push("/group-info?chatId=" + item._id);
+                      router.push(`/group-info?chatId=${item._id}` as Parameters<typeof router.push>[0]);
                     }
                   }}
                   accessibilityRole="button"

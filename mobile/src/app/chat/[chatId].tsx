@@ -414,8 +414,7 @@ export default function ChatDetailScreen() {
         {chat?.isGroup ? (
           <Pressable
             style={styles.infoButton}
-            // @ts-expect-error - group-info is a modal route
-            onPress={() => router.push("/group-info?chatId=" + chatId)}
+            onPress={() => router.push(`/group-info?chatId=${chatId}` as Parameters<typeof router.push>[0])}
           >
             <Ionicons name="information-circle-outline" size={24} color={colors.fg} />
           </Pressable>
