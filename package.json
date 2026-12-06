@@ -4,19 +4,22 @@
   "private": true,
   "description": "Real-time chat application with React, React Native, and Node.js",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "server",
+    "web",
+    "mobile"
   ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "build:web": "turbo run build --filter=web",
-    "build:server": "turbo run build --filter=server",
+    "build:server": "turbo run build --filter=@chat-app/server",
     "build:mobile": "turbo run build --filter=mobile",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "test:watch": "turbo run test:watch",
-    "db:push": "turbo run db:push --filter=server",
-    "db:studio": "turbo run db:studio --filter=server",
+    "db:push": "turbo run db:push --filter=@chat-app/server",
+    "db:studio": "turbo run db:studio --filter=@chat-app/server",
     "clean": "turbo run clean && rm -rf node_modules",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\""
   },
