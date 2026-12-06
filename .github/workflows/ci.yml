@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Build, Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript build & check (shared + packages/server)
+        run: |
+          pnpm --filter=@chat-app/shared build
+          pnpm --filter=@chat-app/server exec tsc --noEmit
+
+      - name: Server unit tests
+        run: pnpm --filter=server test
+
+      - name: Mobile typecheck
+        run: pnpm --filter=mobile typecheck
+
+      - name: Web lint, test & build
+        run: |
+          pnpm --filter=web lint
+          pnpm --filter=web test:run
+          pnpm --filter=web build
