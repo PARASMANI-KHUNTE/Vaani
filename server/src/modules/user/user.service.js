@@ -67,14 +67,23 @@ const handleUserDeletionFromChats = async (userId, session = null) => {
   
   for (const chat of userChats) {
     if (chat.isGroup) {
-      await Chat.updateOne(
-        { _id: chat._id },
-        {
-          $pull: { participants: userId, admins: userId },
-          $pull: { "userStates.userId": userId },
-        },
-        { session }
-      );
+      try {
+        await Chat.updateOne(
+          { _id: chat._id },
+          {
+            $pull: { participants: userId, admins: userId },
+            $pull: { "userStates.userId": userId },
+          },
+          { session }
+        );
+      } catch (error) {
+        logger.error("Failed to remove user from group chat", {
+          chatId: chat._id,
+          userId,
+          error: error.message,
+        });
+        // Continue with other chats even if one fails
+      }
     }
     await anonymizeUserMessages(userId, session);
   }
@@ -857,18 +866,26 @@ const deleteOwnAccount = async ({ userId }) => {
 
     await handleUserDeletionFromChats(userId, session);
 
-    await User.updateMany(
-      { _id: { $ne: userId } },
-      {
-        $pull: {
-          friends: userId,
-          sentFriendRequests: userId,
-          receivedFriendRequests: userId,
-          blockedUsers: userId,
+    try {
+      await User.updateMany(
+        { _id: { $ne: userId } },
+        {
+          $pull: {
+            friends: userId,
+            sentFriendRequests: userId,
+            receivedFriendRequests: userId,
+            blockedUsers: userId,
+          },
         },
-      },
-      { session }
-    );
+        { session }
+      );
+    } catch (error) {
+      logger.error("Failed to update user references on account deletion", {
+        userId,
+        error: error.message,
+      });
+      throw error;
+    }
 
     const deletedEmail = `deleted-${Date.now()}-${String(userId).slice(-6)}@deleted.local`;
     const deletedName = `Deleted User ${String(userId).slice(-4)}`;

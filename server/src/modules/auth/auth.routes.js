@@ -11,7 +11,7 @@ router.post("/login", authRateLimiter, loginValidator, validateRequest, authCont
 router.post("/refresh", refreshTokenValidator, validateRequest, authController.refreshToken);
 router.post("/logout", authController.logout);
 router.get("/me", authMiddleware, authController.me);
-router.post("/mobile/code", authMiddleware, authController.issueMobileCode);
-router.post("/mobile/redeem", mobileCodeRedeemValidator, validateRequest, authController.redeemMobileCode);
+router.post("/mobile/code", authMiddleware, authRateLimiter, authController.issueMobileCode);
+router.post("/mobile/redeem", mobileCodeRedeemValidator, validateRequest, authRateLimiter, authController.redeemMobileCode);
 
 module.exports = router;

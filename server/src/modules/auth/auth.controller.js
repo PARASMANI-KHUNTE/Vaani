@@ -1,7 +1,7 @@
 const asyncHandler = require("../../utils/asyncHandler");
 const { sendSuccess } = require("../../utils/apiResponse");
 const ApiError = require("../../utils/apiError");
-const { loginWithGoogleProfile, refreshAccessToken, revokeRefreshToken } = require("./auth.service");
+const { loginWithGoogleProfile, refreshAccessToken, revokeRefreshToken, createAccessToken } = require("./auth.service");
 const { issueMobileAuthCode, redeemMobileAuthCode } = require("./mobileAuthCodeStore");
 
 const login = asyncHandler(async (req, res) => {
@@ -46,21 +46,36 @@ const issueMobileCode = asyncHandler(async (req, res) => {
   }
 
   const accessToken = authHeader.split(" ")[1];
-  const payload = issueMobileAuthCode(accessToken);
+  const userId = req.user._id.toString();
+  const payload = issueMobileAuthCode(accessToken, userId);
 
   return sendSuccess(res, 200, "Mobile auth code created", payload);
 });
 
 const redeemMobileCode = asyncHandler(async (req, res) => {
-  const accessToken = redeemMobileAuthCode(req.body.code);
+  try {
+    const accessToken = await redeemMobileAuthCode(req.body.code, req.user._id.toString());
 
-  if (!accessToken) {
-    throw new ApiError(400, "Invalid or expired mobile auth code");
+    if (!accessToken) {
+      throw new ApiError(400, "Invalid or expired mobile auth code");
+    }
+
+    // Create a fresh access token from the user model to ensure email and name are populated
+    const user = req.user;
+    const freshAccessToken = createAccessToken(user);
+
+    return sendSuccess(res, 200, "Mobile auth code redeemed", {
+      accessToken: freshAccessToken,
+    });
+  } catch (error) {
+    if (error.message === "Too many failed attempts. Please try later.") {
+      throw new ApiError(429, "Too many failed attempts. Please try again after 15 minutes");
+    }
+    if (error.message === "Too many mobile auth code requests. Please try again later.") {
+      throw new ApiError(429, "Too many mobile auth code requests. Please try again after 15 minutes");
+    }
+    throw error;
   }
-
-  return sendSuccess(res, 200, "Mobile auth code redeemed", {
-    accessToken,
-  });
 });
 
 module.exports = {
