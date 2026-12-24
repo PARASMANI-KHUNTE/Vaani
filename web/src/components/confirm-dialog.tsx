@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { AlertTriangle, Info, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -64,6 +65,19 @@ export const ConfirmDialog = ({
   const finalDestructive = destructive ?? variant === "danger";
   const finalOnCancel = onCancel ?? onClose;
   const finalVariant = finalDestructive ? "danger" : variant;
+
+  useEffect(() => {
+    if (!isOpen || finalLoading || !finalOnCancel) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        finalOnCancel();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, finalLoading, finalOnCancel]);
 
   return (
     <AnimatePresence>
