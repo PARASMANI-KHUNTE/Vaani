@@ -14,8 +14,11 @@ const shutdown = async (signal) => {
   logger.info(`Received ${signal}, starting graceful shutdown...`);
   
   if (server) {
-    server.close(() => {
-      logger.info("HTTP server closed");
+    await new Promise((resolve) => {
+      server.close(() => {
+        logger.info("HTTP server closed");
+        resolve();
+      });
     });
   }
   
