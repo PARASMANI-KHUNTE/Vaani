@@ -1,4 +1,5 @@
 const Chat = require("../chat/chat.model");
+const Message = require("../message/message.model");
 const { getChatSummary, getChatSummariesForParticipants } = require("../chat/chat.service");
 const logger = require("../../utils/logger");
 const { assertSafeMessageContent } = require("../../utils/contentSafety");
@@ -12,6 +13,18 @@ const {
   editMessage: editMessageService,
   forwardMessage: forwardMessageService,
 } = require("../message/message.service");
+
+const basePopulate = [
+  { path: "senderId", select: "username name email avatar tagline" },
+  {
+    path: "replyTo",
+    select: "content senderId deletedForEveryone createdAt",
+    populate: {
+      path: "senderId",
+      select: "username name avatar",
+    },
+  },
+];
 const { SOCKET_EVENTS } = require("./socket.constants");
 const {
   addOnlineUser,
@@ -177,11 +190,6 @@ const registerSocketHandlers = (io, socket) => {
               });
             }
           }
-          if (summaries[currentUserId]) {
-            emitToUser(io, currentUserId, SOCKET_EVENTS.CHAT_UPDATED, {
-              chat: summaries[currentUserId],
-            });
-          }
         });
       }
 
@@ -216,12 +224,23 @@ const registerSocketHandlers = (io, socket) => {
     }
   });
 
-  socket.on(SOCKET_EVENTS.LOAD_MESSAGES, async ({ cursor, limit = 20 }) => {
+  socket.on(SOCKET_EVENTS.LOAD_MESSAGES, async ({ chatId, cursor, limit = 20 } = {}) => {
     try {
-      if (!cursor && !socket.user) {
-        // No cursor and no authenticated user - cannot load messages
+      if (!chatId) {
         socket.emit(SOCKET_EVENTS.MESSAGE_LOAD_ERROR, {
-          error: "Authentication required",
+          error: "chatId is required",
+        });
+        return;
+      }
+
+      const chat = await Chat.findOne({
+        _id: chatId,
+        participants: currentUserId,
+      }).select("_id").lean();
+
+      if (!chat) {
+        socket.emit(SOCKET_EVENTS.MESSAGE_LOAD_ERROR, {
+          error: "Chat not found or access denied",
         });
         return;
       }
@@ -246,7 +265,7 @@ const registerSocketHandlers = (io, socket) => {
             }
           : { _id: { $lt: cursor } };
 
-        messages = await Message.find({ chatId })
+        messages = await Message.find({ chatId, ...olderFilter })
           .sort({ createdAt: -1, _id: -1 })
           .limit(safeLimit)
           .populate(basePopulate)
