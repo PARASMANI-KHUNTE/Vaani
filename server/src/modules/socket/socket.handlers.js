@@ -104,10 +104,13 @@ const createRateLimiter = (maxEvents, windowMs) => {
 const messageRateLimiter = createRateLimiter(RATE_LIMIT_MAX_MESSAGES, RATE_LIMIT_WINDOW_MS);
 const typingRateLimiter = createRateLimiter(RATE_LIMIT_MAX_TYPING, RATE_LIMIT_WINDOW_MS);
 
-setInterval(() => {
+const rateLimitCleanupTimer = setInterval(() => {
   messageRateLimiter.cleanup();
   typingRateLimiter.cleanup();
 }, RATE_LIMIT_CLEANUP_INTERVAL_MS);
+if (typeof rateLimitCleanupTimer.unref === "function") {
+  rateLimitCleanupTimer.unref();
+}
 
 const handleSocketError = (socket, error, context = "operation") => {
   logger.error(`Socket error in ${context}`, {

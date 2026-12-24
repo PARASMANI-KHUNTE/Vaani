@@ -22,7 +22,7 @@ const corsOptions = {
     // Allow requests with no origin (like mobile apps or server-to-server)
     if (!origin) return callback(null, true);
     if (allowedOrigins.indexOf(origin) === -1) {
-      return callback(new Error("Not allowed by CORS"));
+      return callback(new ApiError(403, "Not allowed by CORS"));
     }
     callback(null, true);
   },
@@ -36,6 +36,12 @@ app.set("trust proxy", env.nodeEnv === "production" ? 1 : false);
 app.use((req, res, next) => {
   req.setTimeout(30000, () => {
     logger.warn("Request timeout", { path: req.path, method: req.method, ip: req.ip });
+    if (!res.headersSent) {
+      res.status(408).json({
+        success: false,
+        message: "Request timeout",
+      });
+    }
   });
   next();
 });
