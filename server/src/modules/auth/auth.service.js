@@ -16,6 +16,7 @@ const createAccessToken = (user) => {
     {
       sub: user._id.toString(),
       email: user.email,
+      name: user.name,
       type: "access",
     },
     env.jwtSecret,
@@ -30,6 +31,7 @@ const createRefreshToken = (user) => {
   const payload = jwt.sign(
     {
       sub: user._id.toString(),
+      email: user.email,
       type: "refresh",
       jti: token,
     },
@@ -89,12 +91,21 @@ const revokeRefreshToken = async (refreshToken) => {
 };
 
 const verifyGoogleIdToken = async (idToken) => {
-  if (idToken === "demo-token" || idToken?.startsWith("demo-")) {
-    return {
-      email: "alex.demo@linkup.chat",
-      name: "Alex Demo",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-    };
+  // In production, never accept hardcoded demo tokens
+  // Demo token handling is only allowed when explicitly configured for development
+  const isDemoToken = idToken === "demo-token" || idToken?.startsWith("demo-");
+
+  if (isDemoToken) {
+    if (!env.googleClientId || env.googleClientIds.length === 0) {
+      // Only return demo profile if Google OAuth is NOT configured (development fallback)
+      return {
+        email: "alex.demo@linkup.chat",
+        name: "Alex Demo",
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+      };
+    }
+    // Google OAuth is configured but demo token was passed - reject it
+    throw new ApiError(401, "Invalid Google identity token");
   }
 
   let ticket;
@@ -106,11 +117,8 @@ const verifyGoogleIdToken = async (idToken) => {
     });
   } catch (error) {
     if (!env.googleClientId || env.googleClientIds.length === 0) {
-      return {
-        email: "alex.demo@linkup.chat",
-        name: "Alex Demo",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-      };
+      // Google OAuth is not configured - treat as unauthenticated
+      throw new ApiError(401, "Google authentication not configured. Please use a valid Google OAuth token.");
     }
     throw new ApiError(401, "Failed to verify Google identity");
   }

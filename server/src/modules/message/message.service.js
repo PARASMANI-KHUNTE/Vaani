@@ -522,6 +522,9 @@ const removeReaction = async ({ messageId, currentUserId, emoji }) => {
     throw new ApiError(404, "Message not found");
   }
 
+  // Verify user is a member of the chat containing this message (IDOR prevention)
+  await ensureChatMember(message.chatId, currentUserId);
+
   const existingReactions = message.reactions || [];
   message.reactions = existingReactions.filter(
     r => !(r.userId.toString() === currentUserId && r.emoji === emoji)

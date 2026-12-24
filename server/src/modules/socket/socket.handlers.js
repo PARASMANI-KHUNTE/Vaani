@@ -163,19 +163,36 @@ const registerSocketHandlers = (io, socket) => {
 
       socket.join(getChatRoom(chatId));
 
+      // Load chat summary WITHOUT messages initially for lazy loading
+      const summaries = await getChatSummariesForParticipants(chatId, chat.participants.map((p) => p.toString()), false);
+
+      const participantIds = chat.participants.map((participantId) => participantId.toString());
+
+      if (summaries) {
+        participantIds.forEach((participantId) => {
+          if (participantId !== currentUserId) {
+            if (summaries[participantId]) {
+              emitToUser(io, participantId, SOCKET_EVENTS.CHAT_UPDATED, {
+                chat: summaries[participantId],
+              });
+            }
+          }
+          if (summaries[currentUserId]) {
+            emitToUser(io, currentUserId, SOCKET_EVENTS.CHAT_UPDATED, {
+              chat: summaries[currentUserId],
+            });
+          }
+        });
+      }
+
+      // Emit initial message seen status (without message content)
       const seen = await markMessagesAsSeen({
         chatId,
         currentUserId,
       });
       const seenCount = seen.count;
 
-      const participantIds = chat.participants.map((participantId) => participantId.toString());
-
       if (seenCount > 0) {
-        // Each participant needs their own summary (unread count and
-        // participant relationship flags are per-user).
-        const summaries = await getChatSummariesForParticipants(chatId, participantIds);
-
         participantIds.forEach((participantId) => {
           if (participantId !== currentUserId) {
             emitToUser(io, participantId, SOCKET_EVENTS.MESSAGE_SEEN, {
@@ -185,22 +202,93 @@ const registerSocketHandlers = (io, socket) => {
               seenAt: seen.seenAt,
             });
           }
-          if (summaries[participantId]) {
-            emitToUser(io, participantId, SOCKET_EVENTS.CHAT_UPDATED, {
-              chat: summaries[participantId],
-            });
-          }
         });
-      } else {
-        // No messages changed, but the manual-unread flag may have been
-        // cleared by markMessagesAsSeen, so refresh the reader's own view.
-        const updatedChat = await getChatSummary(chatId, currentUserId);
+      }
+
+      // Send own chat updated event
+      if (summaries[currentUserId]) {
         emitToUser(io, currentUserId, SOCKET_EVENTS.CHAT_UPDATED, {
-          chat: updatedChat,
+          chat: summaries[currentUserId],
         });
       }
     } catch (error) {
       handleSocketError(socket, error, "JOIN_CHAT");
+    }
+  });
+
+  socket.on(SOCKET_EVENTS.LOAD_MESSAGES, async ({ cursor, limit = 20 }) => {
+    try {
+      if (!cursor && !socket.user) {
+        // No cursor and no authenticated user - cannot load messages
+        socket.emit(SOCKET_EVENTS.MESSAGE_LOAD_ERROR, {
+          error: "Authentication required",
+        });
+        return;
+      }
+
+      const safeLimit = Math.max(1, Math.min(limit, 100)); // Clamp limit between 1 and 100
+
+      let messages;
+      let totalMessages;
+
+      if (cursor) {
+        // Cursor-based pagination: match on createdAt first for stable ordering
+        const cursorMessage = await Message.findOne({ _id: cursor, chatId })
+          .select("createdAt")
+          .lean();
+
+        const olderFilter = cursorMessage
+          ? {
+              $or: [
+                { createdAt: { $lt: cursorMessage.createdAt } },
+                { createdAt: cursorMessage.createdAt, _id: { $lt: cursor } },
+              ],
+            }
+          : { _id: { $lt: cursor } };
+
+        messages = await Message.find({ chatId })
+          .sort({ createdAt: -1, _id: -1 })
+          .limit(safeLimit)
+          .populate(basePopulate)
+          .lean();
+
+        totalMessages = await Message.countDocuments({ chatId });
+
+        socket.emit(SOCKET_EVENTS.MESSAGES_LOADED, {
+          messages: messages.reverse(),
+          pagination: {
+            cursor: messages[0]?._id.toString() || null,
+            limit: safeLimit,
+            total: totalMessages,
+            hasNextPage: messages.length === safeLimit,
+          },
+        });
+      } else {
+        // Initial load - no cursor, load first page
+        const [messagesList, totalCount] = await Promise.all([
+          Message.find({ chatId })
+            .sort({ createdAt: -1, _id: -1 })
+            .limit(safeLimit)
+            .populate(basePopulate)
+            .lean(),
+          Message.countDocuments({ chatId }),
+        ]);
+
+        socket.emit(SOCKET_EVENTS.MESSAGES_LOADED, {
+          messages: messagesList.reverse(),
+          pagination: {
+            cursor: messagesList[0]?._id.toString() || null,
+            limit: safeLimit,
+            total: totalCount,
+            hasNextPage: messagesList.length === safeLimit,
+          },
+        });
+      }
+    } catch (error) {
+      logger.error("LOAD_MESSAGES failed", { userId: currentUserId, error: error.message });
+      socket.emit(SOCKET_EVENTS.MESSAGE_LOAD_ERROR, {
+        error: error.message || "Failed to load messages",
+      });
     }
   });
 
