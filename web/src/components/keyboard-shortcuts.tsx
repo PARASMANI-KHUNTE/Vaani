@@ -18,6 +18,7 @@ const shortcuts: KeyboardShortcut[] = [
   { key: "Ctrl+E", description: "Explore", action: "Go to explore page" },
   { key: "Ctrl+P", description: "Profile", action: "Open your profile" },
   { key: "Esc", description: "Close", action: "Close current modal/menu" },
+  { key: "Ctrl+/", description: "Shortcuts", action: "Toggle keyboard shortcuts" },
   { key: "Ctrl+Shift+M", description: "Mute", action: "Toggle notifications" },
 ];
 
@@ -26,10 +27,16 @@ export const KeyboardShortcutsHint = () => {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Show shortcuts modal when Ctrl+K or ? is pressed
-      if ((event.ctrlKey && event.key === "k") || event.key === "?") {
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        Boolean(target?.isContentEditable);
+
+      // Toggle shortcuts modal on Ctrl/Cmd+/ or ? (only when not typing in an input)
+      if (((event.ctrlKey || event.metaKey) && event.key === "/") || (!isTyping && event.key === "?")) {
         event.preventDefault();
-        setIsOpen(true);
+        setIsOpen((prev) => !prev);
       }
 
       // Close modal on Escape
@@ -93,7 +100,7 @@ export const KeyboardShortcutsHint = () => {
                     <X className="h-4 w-4" />
                   </button>
                 </div>
-                <p className="mt-2 text-sm text-muted">Press ? or Ctrl+K anytime to see this help</p>
+                <p className="mt-2 text-sm text-muted">Press ? or Ctrl+/ anytime to toggle this help</p>
               </div>
 
               <div className="p-4">
