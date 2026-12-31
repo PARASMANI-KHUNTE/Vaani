@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
-import type { CredentialResponse } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { Compass, MailCheck, MailMinus, MessageSquare, Settings, Sparkles, Trash2, UserRound } from "lucide-react";
 import { ChatWindow } from "@/components/ChatWindow/ChatWindow";
@@ -21,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 export const ChatShell = () => {
   const navigate = useNavigate();
-  const { session, status, loginWithGoogleCredential } = useAuth();
+  const { session, status, login } = useAuth();
   const selectedChatId = useChatStore((state) => state.selectedChatId);
   const selectChat = useChatStore((state) => state.selectChat);
   const notifications = useChatStore((state) => state.notifications);
@@ -124,13 +123,10 @@ export const ChatShell = () => {
     }
   }, [filteredChats, selectedChatIds]);
   const handleGoogleLoginSuccess = useCallback(
-    (credentialResponse: CredentialResponse) => {
-      void loginWithGoogleCredential(credentialResponse).catch((error) => {
-        clearError();
-        console.error(error);
-      });
+    () => {
+      login();
     },
-    [clearError, loginWithGoogleCredential]
+    [login]
   );
 
   const handleGoogleLoginError = useCallback(() => {
@@ -361,6 +357,13 @@ export const ChatShell = () => {
             <Compass className="h-6 w-6" />
             <span className="text-[10px] font-bold tracking-tight">Explore</span>
           </button>
+            <button
+              onClick={login}
+              className="flex flex-col items-center gap-1 rounded-xl px-4 py-1.5 text-faint transition-all hover:text-fg active:scale-95 bg-brand text-fx"
+            >
+              <img src="/google.svg" alt="Google" className="h-4 w-4" />{" "}
+              <span className="text-[10px] font-bold tracking-tight">Google</span>
+            </button>
           <button
             onClick={() => navigate("/me/profile")}
             className="flex flex-col items-center gap-1 rounded-xl px-4 py-1.5 text-faint transition-all hover:text-fg active:scale-95"

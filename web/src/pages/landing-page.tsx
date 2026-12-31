@@ -15,7 +15,6 @@ import {
   Check,
 } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
-import type { CredentialResponse } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
 
@@ -85,7 +84,7 @@ const FeatureCard = ({ feature, index }: { feature: typeof features[0]; index: n
 
 const LandingPage = () => {
   const navigate = useNavigate();
-  const { loginWithGoogleCredential, status } = useAuth();
+  const { login, status } = useAuth();
   const heroRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -102,8 +101,8 @@ const LandingPage = () => {
     }
   }, [status, navigate]);
 
-  const handleGoogleSuccess = (credentialResponse: CredentialResponse) => {
-    void loginWithGoogleCredential(credentialResponse);
+  const handleGoogleSuccess = () => {
+    void login();
   };
 
   return (
@@ -225,7 +224,7 @@ const LandingPage = () => {
           </div>
           <button
             type="button"
-            onClick={() => handleGoogleSuccess({ credential: "demo-token" } as CredentialResponse)}
+            onClick={() => handleGoogleSuccess()}
             className="group inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-muted underline-offset-4 transition-colors hover:text-brand hover:underline"
           >
             Or explore instant preview as Demo User

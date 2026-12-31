@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { issueMobileAuthCode } from "@/lib/api";
 
 const ALLOWED_SCHEMES = new Set(["linkup", "canvaschat"]);
 
@@ -9,7 +10,7 @@ const buildDeepLink = (scheme: string, code: string) => {
 };
 
 export const MobileAuthPage = () => {
-  const { session, status, login } = useAuth();
+  const { session, status } = useAuth();
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const hasStartedRedirectRef = useRef(false);
 
