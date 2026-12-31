@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const crypto = require("crypto");
+const env = require("../../config/env");
+const authMiddleware = require("../../middlewares/authMiddleware");
 const { loginWithGoogleProfile } = require("./auth.service.js");
 
 const getCallbackUri = (req) =>
@@ -87,14 +89,25 @@ router.get("/google/callback", async (req, res, next) => {
     // Verify ID token and create user session server-side
     const authResult = await loginWithGoogleProfile(tokens.id_token);
 
-    return res.json({
-      success: true,
-      token: authResult.accessToken,
-      user: authResult.user,
-    });
+    // Redirect back to web client with issued tokens (use hash fragment so tokens aren't sent in Referer/logs)
+    const clientUrl = (env.clientUrl || "http://localhost:5173").replace(/\/+$/, "");
+    const hashParams = new URLSearchParams({ token: authResult.accessToken });
+    if (authResult.refreshToken) {
+      hashParams.set("refreshToken", authResult.refreshToken);
+    }
+
+    return res.redirect(`${clientUrl}/auth/callback#${hashParams.toString()}`);
   } catch (error) {
     return next(error);
   }
+});
+
+// Return authenticated user profile for web session bootstrap
+router.get("/me", authMiddleware, (req, res) => {
+  return res.json({
+    success: true,
+    user: req.user,
+  });
 });
 
 module.exports = router;

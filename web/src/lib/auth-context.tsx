@@ -59,9 +59,31 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const bootstrap = async () => {
       setIsSessionMode(secureStorage.isSessionMode());
-      const storedSession = secureStorage.get<BackendSession>();
 
-      if (!storedSession?.backendAccessToken) {
+      let accessToken: string | undefined;
+      let refreshToken: string | undefined;
+
+      // Handle backend OAuth callback redirect (/auth/callback#token=...&refreshToken=...)
+      if (window.location.pathname === "/auth/callback" && window.location.hash) {
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const callbackToken = hashParams.get("token");
+        const callbackRefreshToken = hashParams.get("refreshToken") || undefined;
+
+        window.history.replaceState({}, "", "/");
+
+        if (callbackToken) {
+          accessToken = callbackToken;
+          refreshToken = callbackRefreshToken;
+        }
+      }
+
+      if (!accessToken) {
+        const storedSession = secureStorage.get<BackendSession>();
+        accessToken = storedSession?.backendAccessToken;
+        refreshToken = storedSession?.backendRefreshToken;
+      }
+
+      if (!accessToken) {
         setStatus("unauthenticated");
         return;
       }
@@ -70,7 +92,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const response = await fetch(`${import.meta.env.VITE_API_URL || ""}/auth/me`, {
           method: "GET",
           headers: {
-            Authorization: `Bearer ${storedSession.backendAccessToken}`,
+            Authorization: `Bearer ${accessToken}`,
           },
         });
 
@@ -83,11 +105,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           throw new Error("Invalid session user payload");
         }
 
-        const normalizedSession = normalizeSession(
-          storedSession.backendAccessToken,
-          storedSession.backendRefreshToken,
-          me.user
-        );
+        const normalizedSession = normalizeSession(accessToken, refreshToken, me.user);
         sessionRef.current = normalizedSession;
         setSession(normalizedSession);
         secureStorage.set(normalizedSession);
