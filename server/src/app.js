@@ -58,6 +58,22 @@ app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
+const session = require("express-session");
+
+app.use(
+  session({
+    secret: process.env.JWT_SECRET || "default-secret-key",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    },
+  })
+);
+
 const monitoringHtmlPath = path.join(__dirname, "public", "monitoring.html");
 const webDistPath = path.resolve(__dirname, "../../web/dist");
 

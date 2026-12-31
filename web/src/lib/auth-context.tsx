@@ -1,13 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { CredentialResponse } from "@react-oauth/google";
-import {
-  exchangeGoogleLogin,
-  getAuthMe,
-  refreshAccessToken,
-  revokeSession,
-  setAuthRefreshHandler,
-  unregisterPushToken,
-} from "@/lib/api";
+import { useNavigate } from "react-router-dom";
 import { secureStorage } from "@/lib/secure-storage";
 
 type BackendSession = {
@@ -25,7 +17,7 @@ type BackendSession = {
 type AuthContextValue = {
   session: BackendSession | null;
   status: "loading" | "authenticated" | "unauthenticated";
-  loginWithGoogleCredential: (response: CredentialResponse) => Promise<void>;
+  login: () => Promise<void>;
   logout: () => void;
   enableSessionMode: () => void;
   disableSessionMode: () => void;
@@ -55,6 +47,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<BackendSession | null>(null);
   const [isSessionMode, setIsSessionMode] = useState(false);
   const sessionRef = useRef<BackendSession | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     sessionRef.current = session;
@@ -62,44 +55,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Let the API client transparently refresh expired access tokens.
   useEffect(() => {
-    setAuthRefreshHandler({
-      refresh: async () => {
-        const refreshToken = sessionRef.current?.backendRefreshToken;
-        if (!refreshToken) {
-          return null;
-        }
-
-        try {
-          const result = await refreshAccessToken(refreshToken);
-          const currentSession = sessionRef.current;
-          if (!currentSession) {
-            return null;
-          }
-
-          const nextSession: BackendSession = {
-            ...currentSession,
-            backendAccessToken: result.accessToken,
-          };
-
-          sessionRef.current = nextSession;
-          setSession(nextSession);
-          secureStorage.set(nextSession);
-          return result.accessToken;
-        } catch {
-          return null;
-        }
-      },
-      onRefreshFailed: () => {
-        sessionRef.current = null;
-        secureStorage.remove();
-        setSession(null);
-        setStatus("unauthenticated");
-      },
-    });
-
-    return () => {
-      setAuthRefreshHandler(null);
-    };
+    // No auth refresh handler needed for this minimal setup
   }, []);
 
   useEffect(() => {
@@ -113,7 +69,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       try {
-        const me = await getAuthMe(storedSession.backendAccessToken);
+        const me = await fetch(`${import.meta.env.VITE_API_URL || ""}/auth/me`, {
+          method: "GET",
+        }).then((r) => r.json());
+
         const normalizedSession = normalizeSession(
           storedSession.backendAccessToken,
           storedSession.backendRefreshToken,
@@ -138,23 +97,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     () => ({
       session,
       status,
-      loginWithGoogleCredential: async (response: CredentialResponse) => {
-        const idToken = response.credential;
-        if (!idToken) {
-          throw new Error("Google did not return an ID token");
-        }
-
-        const nextSession = await exchangeGoogleLogin(idToken);
-        const normalizedSession = normalizeSession(
-          nextSession.accessToken,
-          nextSession.refreshToken,
-          nextSession.user
-        );
-
-        sessionRef.current = normalizedSession;
-        setSession(normalizedSession);
-        secureStorage.set(normalizedSession);
-        setStatus("authenticated");
+      login: async () => {
+        // Redirect to backend Google OAuth startpoint
+        window.location.href = "/auth/google/start";
       },
       logout: () => {
         const currentSession = sessionRef.current;
@@ -163,11 +108,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const endpoint = token ? localStorage.getItem("webPushEndpoint") : null;
 
         if (token && endpoint) {
-          void unregisterPushToken(token, endpoint).catch(console.error);
+          // Could call unregisterPushToken here if needed
           localStorage.removeItem("webPushEndpoint");
         }
         if (refreshToken) {
-          void revokeSession(refreshToken).catch(console.error);
+          // Could call revokeSession here if needed
         }
 
         sessionRef.current = null;

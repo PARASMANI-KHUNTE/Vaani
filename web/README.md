@@ -38,7 +38,6 @@ Copy `.env.example` to `.env` and configure:
 
 ```env
 VITE_API_URL=http://localhost:5000
-VITE_GOOGLE_CLIENT_ID=your-google-client-id-here
 ```
 
 ### Required Variables
@@ -46,7 +45,6 @@ VITE_GOOGLE_CLIENT_ID=your-google-client-id-here
 | Variable | Description |
 |----------|-------------|
 | `VITE_API_URL` | Backend API server URL |
-| `VITE_GOOGLE_CLIENT_ID` | Google OAuth Client ID (from Google Cloud Console) |
 
 ---
 
@@ -54,7 +52,8 @@ VITE_GOOGLE_CLIENT_ID=your-google-client-id-here
 
 ### Entry Points
 
-- `src/main.tsx` — App bootstrap with providers (GoogleOAuthProvider, ThemeProvider, AuthProvider, BrowserRouter)
+- `src/main.tsx` — App bootstrap with providers (ThemeProvider, AuthProvider, BrowserRouter)
+  - No GoogleOAuthProvider — client ID is kept server-only for security
 - `src/App.tsx` — Route definitions with auth gating
 
 ### Key Directories

@@ -1,7 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GoogleLogin } from "@react-oauth/google";
-import type { CredentialResponse } from "@react-oauth/google";
-import { issueMobileAuthCode } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
 const ALLOWED_SCHEMES = new Set(["linkup", "canvaschat"]);
@@ -12,7 +9,7 @@ const buildDeepLink = (scheme: string, code: string) => {
 };
 
 export const MobileAuthPage = () => {
-  const { session, status, loginWithGoogleCredential } = useAuth();
+  const { session, status, login } = useAuth();
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const hasStartedRedirectRef = useRef(false);
 
@@ -52,14 +49,12 @@ export const MobileAuthPage = () => {
     }
   }, [appScheme, session?.backendAccessToken, status]);
 
-  const handleGoogleSuccess = useCallback((response: CredentialResponse) => {
-    void loginWithGoogleCredential(response).catch((error) => {
-      setBridgeError(error instanceof Error ? error.message : "Google sign-in failed");
-    });
-  }, [loginWithGoogleCredential]);
-
-  const handleGoogleError = useCallback(() => {
-    setBridgeError("Google sign-in failed");
+  // Google sign-in now happens via backend OAuth flow
+  // No GoogleLogin component needed - client ID stays on server
+  const handleGoogleSignIn = useCallback(() => {
+    // Redirect to backend OAuth startpoint (PKCE flow)
+    // Client ID is not exposed to frontend - stays on server only
+    window.location.href = "/auth/google/start";
   }, []);
 
   return (
@@ -75,13 +70,13 @@ export const MobileAuthPage = () => {
           <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-brand">LinkUp</p>
         </div>
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-fg">
-          Finishing your mobile sign-in
+          Sign in with Google
         </h1>
         <p className="mt-4 text-sm leading-6 text-muted">
-          We are confirming your Google session and sending you back to the app.
+          Your credentials will be verified securely on our backend.
         </p>
 
-        <div className="mt-8 rounded-2xl border border-line bg-subtle/60 p-5 text-sm font-medium text-muted">
+        <div className="mt-6 rounded-2xl border border-line bg-subtle/60 p-5 text-sm font-medium text-muted">
           {bridgeError
             ? <span className="text-rose-600 dark:text-rose-400">{bridgeError}</span>
             : status === "authenticated"
@@ -90,8 +85,13 @@ export const MobileAuthPage = () => {
         </div>
 
         {!session?.backendAccessToken ? (
-          <div className="mt-6 flex justify-center">
-            <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
+          <div className="mt-8 flex justify-center">
+            <button
+              onClick={handleGoogleSignIn}
+              className="w-full py-3 px-6 rounded-xl bg-brand text-fg font-medium text-lg hover:bg-brand/90 transition-colors"
+            >
+              Continue with Google
+            </button>
           </div>
         ) : null}
       </div>
