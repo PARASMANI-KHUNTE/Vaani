@@ -1,19 +1,24 @@
 const express = require("express");
 const router = express.Router();
 const crypto = require("crypto");
-const env = require("../../config/env");
-const { loginWithGoogleProfile, verifyGoogleIdToken } = "./auth.service.js";
+const { loginWithGoogleProfile } = require("./auth.service.js");
+
+const getCallbackUri = (req) =>
+  process.env.GOOGLE_CALLBACK_URL ||
+  `${req.protocol}://${req.get("host")}/auth/google/callback`;
 
 // Google OAuth PKCE start - redirects to Google consent screen
 router.get("/google/start", (req, res) => {
-  // Generate PKCE codes
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    return res.status(500).json({ error: "GOOGLE_CLIENT_ID is not configured on the server" });
+  }
+
+  // Generate PKCE codes (RFC 7636 requires base64url encoding without padding)
   const codeVerifier = crypto.randomBytes(32).toString("base64url");
-  const codeChallenge =
-    crypto
-      .createHash("sha256")
-      .update(codeVerifier)
-      .digest("base64")
-      .replace(/=/g, "");
+  const codeChallenge = crypto
+    .createHash("sha256")
+    .update(codeVerifier)
+    .digest("base64url");
 
   // Store verifier in session for callback verification
   req.session.oauth = {
@@ -21,7 +26,7 @@ router.get("/google/start", (req, res) => {
     state: crypto.randomBytes(16).toString("hex"),
   };
 
-  const redirectUri = `${process.env.CLIENT_URL || "http://localhost:3000"}/auth/google/callback`;
+  const redirectUri = getCallbackUri(req);
 
   // Build Google consent screen URL
   const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -39,49 +44,57 @@ router.get("/google/start", (req, res) => {
 });
 
 // Google OAuth callback - receives authorization code from Google
-router.get("/google/callback", async (req, res) => {
-  const { code, state } = req.query;
-  const { state: sessionState, codeVerifier } = req.session.oauth || {};
+router.get("/google/callback", async (req, res, next) => {
+  try {
+    const { code, state } = req.query;
+    const { state: sessionState, codeVerifier } = req.session.oauth || {};
 
-  if (!code || !state || !sessionState || state !== sessionState) {
-    return res.status(400).json({ error: "Invalid OAuth state" });
-  }
+    if (!code || !state || !sessionState || state !== sessionState) {
+      return res.status(400).json({ error: "Invalid OAuth state" });
+    }
 
-  // Exchange authorization code for tokens
-  const redirectUri = `${process.env.CLIENT_URL || "http://localhost:3000"}/auth/google/callback`;
+    // Clear one-time PKCE state from session
+    delete req.session.oauth;
 
-  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({
-      code,
+    // Exchange authorization code for tokens
+    const redirectUri = getCallbackUri(req);
+    const tokenParams = new URLSearchParams({
+      code: String(code),
       client_id: process.env.GOOGLE_CLIENT_ID,
       code_verifier: codeVerifier,
       redirect_uri: redirectUri,
       grant_type: "authorization_code",
-    }),
-  });
+    });
 
-  const tokens = await tokenResponse.json();
+    if (process.env.GOOGLE_CLIENT_SECRET) {
+      tokenParams.set("client_secret", process.env.GOOGLE_CLIENT_SECRET);
+    }
 
-  if (!tokens.id_token) {
-    return res.status(400).json({ error: "No ID token received from Google" });
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: tokenParams,
+    });
+
+    const tokens = await tokenResponse.json();
+
+    if (!tokens.id_token) {
+      return res.status(400).json({ error: "No ID token received from Google" });
+    }
+
+    // Verify ID token and create user session server-side
+    const authResult = await loginWithGoogleProfile(tokens.id_token);
+
+    return res.json({
+      success: true,
+      token: authResult.accessToken,
+      user: authResult.user,
+    });
+  } catch (error) {
+    return next(error);
   }
-
-  // Verify ID token server-side (this is the key security mechanism)
-  const payload = await verifyGoogleIdToken(tokens.id_token);
-
-  // Create user session via loginWithGoogleProfile
-  const authResult = await loginWithGoogleProfile(tokens.id_token);
-
-  // Return success with auth token
-  res.json({
-    success: true,
-    token: authResult.accessToken,
-    user: authResult.user,
-  });
 });
 
 module.exports = router;

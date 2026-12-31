@@ -97,7 +97,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       status,
       login: async () => {
         // Redirect to backend Google OAuth startpoint
-        window.location.href = "/auth/google/start";
+        const apiBaseUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+        window.location.href = `${apiBaseUrl}/auth/google/start`;
       },
       logout: () => {
         const currentSession = sessionRef.current;
