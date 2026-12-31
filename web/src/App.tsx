@@ -58,6 +58,7 @@ export default function App() {
             session?.backendAccessToken ? <GroupInvitePage /> : <Navigate to="/landing" replace />
           }
         />
+        <Route path="/auth/callback" element={<PageFallback />} />
         <Route path="/mobile-auth" element={<MobileAuthPage />} />
         <Route path="/settings" element={session?.backendAccessToken ? <SettingsPage /> : <Navigate to="/landing" replace />} />
         <Route path="/settings/blocked" element={session?.backendAccessToken ? <BlockedUsersPage /> : <Navigate to="/landing" replace />} />
