@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "@/lib/theme-context";
+import { AuthProvider } from "@/lib/auth-context";
 import { BrowserRouter } from "react-router-dom";
 import App from "@/App";
 import { ErrorBoundary } from "@/components/error-boundary";
@@ -13,7 +14,9 @@ createRoot(document.getElementById("root")!).render(
   <ErrorBoundary>
     <ThemeProvider>
       <BrowserRouter>
-        <App />
+        <AuthProvider>
+          <App />
+        </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>
   </ErrorBoundary>
