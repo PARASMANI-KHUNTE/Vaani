@@ -15,7 +15,6 @@ import {
   Check,
 } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
-import type { CredentialResponse } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
 
@@ -102,7 +101,7 @@ const LandingPage = () => {
     }
   }, [status, navigate]);
 
-  const handleGoogleSuccess = (_credentialResponse: CredentialResponse) => {
+  const handleGoogleSuccess = () => {
     void login();
   };
 
@@ -225,7 +224,7 @@ const LandingPage = () => {
           </div>
           <button
             type="button"
-            onClick={() => handleGoogleSuccess({ credential: "demo-token" } as CredentialResponse)}
+            onClick={() => handleGoogleSuccess()}
             className="group inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-muted underline-offset-4 transition-colors hover:text-brand hover:underline"
           >
             Or explore instant preview as Demo User

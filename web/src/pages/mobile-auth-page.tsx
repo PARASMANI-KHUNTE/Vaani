@@ -10,7 +10,7 @@ const buildDeepLink = (scheme: string, code: string) => {
 };
 
 export const MobileAuthPage = () => {
-  const { session, status, login } = useAuth();
+  const { session, status } = useAuth();
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const hasStartedRedirectRef = useRef(false);
 

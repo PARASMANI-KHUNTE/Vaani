@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { secureStorage } from "@/lib/secure-storage";
 
 type BackendSession = {
@@ -47,7 +46,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<BackendSession | null>(null);
   const [isSessionMode, setIsSessionMode] = useState(false);
   const sessionRef = useRef<BackendSession | null>(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     sessionRef.current = session;
