@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { GoogleLogin } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { Compass, MailCheck, MailMinus, MessageSquare, Settings, Sparkles, Trash2, UserRound } from "lucide-react";
 import { ChatWindow } from "@/components/ChatWindow/ChatWindow";
@@ -122,17 +121,6 @@ export const ChatShell = () => {
       setSelectedChatIds(nextSelectedIds);
     }
   }, [filteredChats, selectedChatIds]);
-  const handleGoogleLoginSuccess = useCallback(
-    () => {
-      login();
-    },
-    [login]
-  );
-
-  const handleGoogleLoginError = useCallback(() => {
-    console.error("Google sign-in failed");
-  }, []);
-
   const handleBulkMarkRead = useCallback(async () => {
     await Promise.allSettled(selectedChatIds.map(async (chatId) => markSelectedChatRead(chatId)));
     setSelectedChatIds([]);
@@ -198,16 +186,14 @@ export const ChatShell = () => {
             A secure workspace for professional real-time collaboration. Sign in to access your groups and directory.
           </p>
           <div className="mt-8 flex justify-center">
-            <GoogleLogin
-              theme={document.documentElement.classList.contains("dark") ? "filled_black" : "outline"}
-              shape="rectangular"
-              size="large"
-              text="continue_with"
-              logo_alignment="center"
-              width="100%"
-              onSuccess={handleGoogleLoginSuccess}
-              onError={handleGoogleLoginError}
-            />
+            <button
+              type="button"
+              onClick={() => void login()}
+              className="btn-primary w-full justify-center gap-2.5 py-3 text-sm font-semibold"
+            >
+              <img src="/google.svg" alt="" className="h-4 w-4" />
+              Continue with Google
+            </button>
           </div>
           <p className="mt-6 text-xs font-medium text-faint">Enterprise-grade end-to-end security.</p>
         </div>

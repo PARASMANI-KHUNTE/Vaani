@@ -14,7 +14,6 @@ import {
   ArrowRight,
   Check,
 } from "lucide-react";
-import { GoogleLogin } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
 
@@ -213,14 +212,14 @@ const LandingPage = () => {
           className="mb-6 flex flex-col items-center gap-4"
         >
           <div className="rounded-2xl bg-surface/60 p-1.5 shadow-soft ring-1 ring-line/80 backdrop-blur-sm">
-            <GoogleLogin
-              theme="filled_blue"
-              shape="pill"
-              size="large"
-              text="signin_with"
-              onSuccess={handleGoogleSuccess}
-              onError={() => console.error("Login failed")}
-            />
+            <button
+              type="button"
+              onClick={handleGoogleSuccess}
+              className="btn-primary rounded-full px-6 py-3 text-sm font-semibold"
+            >
+              <img src="/google.svg" alt="" className="h-4 w-4" />
+              Sign in with Google
+            </button>
           </div>
           <button
             type="button"
@@ -415,14 +414,14 @@ const LandingPage = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <GoogleLogin
-                  theme="filled_blue"
-                  shape="pill"
-                  size="large"
-                  text="continue_with"
-                  onSuccess={handleGoogleSuccess}
-                  onError={() => console.error("Login failed")}
-                />
+                <button
+                  type="button"
+                  onClick={handleGoogleSuccess}
+                  className="btn-primary rounded-full px-6 py-3 text-sm font-semibold"
+                >
+                  <img src="/google.svg" alt="" className="h-4 w-4" />
+                  Continue with Google
+                </button>
               </motion.div>
             </div>
           </div>
