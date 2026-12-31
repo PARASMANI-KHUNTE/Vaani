@@ -55,7 +55,8 @@ export const MobileAuthPage = () => {
   const handleGoogleSignIn = useCallback(() => {
     // Redirect to backend OAuth startpoint (PKCE flow)
     // Client ID is not exposed to frontend - stays on server only
-    window.location.href = "/auth/google/start";
+    const apiBaseUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+    window.location.href = `${apiBaseUrl}/auth/google/start`;
   }, []);
 
   return (
