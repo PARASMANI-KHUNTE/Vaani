@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "@/lib/theme-context";
 import { BrowserRouter } from "react-router-dom";
 import App from "@/App";
+import { ErrorBoundary } from "@/components/error-boundary";
 import "@/globals.css";
 
 // Google OAuth client ID removed from frontend for security.

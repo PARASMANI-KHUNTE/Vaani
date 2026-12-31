@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { issueMobileAuthCode } from "@/lib/api";
 
 const ALLOWED_SCHEMES = new Set(["linkup", "canvaschat"]);
 

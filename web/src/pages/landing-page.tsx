@@ -85,7 +85,7 @@ const FeatureCard = ({ feature, index }: { feature: typeof features[0]; index: n
 
 const LandingPage = () => {
   const navigate = useNavigate();
-  const { loginWithGoogleCredential, status } = useAuth();
+  const { login, status } = useAuth();
   const heroRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -102,8 +102,8 @@ const LandingPage = () => {
     }
   }, [status, navigate]);
 
-  const handleGoogleSuccess = (credentialResponse: CredentialResponse) => {
-    void loginWithGoogleCredential(credentialResponse);
+  const handleGoogleSuccess = (_credentialResponse: CredentialResponse) => {
+    void login();
   };
 
   return (
