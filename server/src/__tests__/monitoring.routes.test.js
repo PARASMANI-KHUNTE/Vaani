@@ -64,6 +64,7 @@ describe("Monitoring routes", () => {
 
     jest.doMock("../config/env", () => ({
       nodeEnv: "test",
+      jwtSecret: "test-jwt-secret",
       clientUrls: ["http://localhost:5173"],
       mobileOrigins: [],
       redis: {

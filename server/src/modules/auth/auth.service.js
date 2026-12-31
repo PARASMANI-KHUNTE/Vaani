@@ -80,8 +80,8 @@ const verifyRefreshToken = async (refreshToken) => {
 
 const revokeRefreshToken = async (refreshToken) => {
   try {
-    const decoded = jwt.decode(refreshToken);
-    if (decoded?.jti && env.redis.enabled && isRedisConnected()) {
+    const decoded = jwt.verify(refreshToken, env.jwtSecret);
+    if (decoded?.type === "refresh" && decoded?.jti && env.redis.enabled && isRedisConnected()) {
       const redis = getRedisClient();
       if (redis) {
         await redis.del(`${REFRESH_TOKEN_PREFIX}${decoded.jti}`);
@@ -96,15 +96,15 @@ const verifyGoogleIdToken = async (idToken) => {
   const isDemoToken = idToken === "demo-token" || idToken?.startsWith("demo-");
 
   if (isDemoToken) {
-    if (!env.googleClientId || env.googleClientIds.length === 0) {
-      // Only return demo profile if Google OAuth is NOT configured (development fallback)
+    if (env.nodeEnv !== "production" && (!env.googleClientId || env.googleClientIds.length === 0)) {
+      // Only return demo profile in non-production when Google OAuth is NOT configured
       return {
         email: "alex.demo@linkup.chat",
         name: "Alex Demo",
         avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
       };
     }
-    // Google OAuth is configured but demo token was passed - reject it
+    // Reject demo tokens in production or when Google OAuth is configured
     throw new ApiError(401, "Invalid Google identity token");
   }
 
