@@ -67,9 +67,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       try {
-        const me = await fetch(`${import.meta.env.VITE_API_URL || ""}/auth/me`, {
+        const response = await fetch(`${import.meta.env.VITE_API_URL || ""}/auth/me`, {
           method: "GET",
-        }).then((r) => r.json());
+          headers: {
+            Authorization: `Bearer ${storedSession.backendAccessToken}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Session validation failed");
+        }
+
+        const me = await response.json();
+        if (!me?.user?._id) {
+          throw new Error("Invalid session user payload");
+        }
 
         const normalizedSession = normalizeSession(
           storedSession.backendAccessToken,
